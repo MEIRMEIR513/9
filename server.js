@@ -132,12 +132,24 @@ function handleStream(req, res, url) {
       'Content-Length': end - start + 1
     });
     if (req.method === 'HEAD') return res.end();
-    return fs.createReadStream(filePath, { start, end }).pipe(res);
+    const stream = fs.createReadStream(filePath, { start, end });
+    stream.on('error', error => {
+      console.error('Video stream read error:', filePath, error.message);
+      if (!res.headersSent) sendJson(res, 500, { error: 'Could not read video file' });
+      else res.destroy(error);
+    });
+    return stream.pipe(res);
   }
 
   res.writeHead(200, { 'Content-Length': size });
   if (req.method === 'HEAD') return res.end();
-  fs.createReadStream(filePath).pipe(res);
+  const stream = fs.createReadStream(filePath);
+  stream.on('error', error => {
+    console.error('Video stream read error:', filePath, error.message);
+    if (!res.headersSent) sendJson(res, 500, { error: 'Could not read video file' });
+    else res.destroy(error);
+  });
+  stream.pipe(res);
 }
 
 const server = http.createServer((req, res) => {
