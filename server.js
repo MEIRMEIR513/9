@@ -85,6 +85,110 @@ function walkVideos(dir, relativeDir, results, state) {
   }
 }
 
+
+function probeVideo(filePath) {
+  return new Promise((resolve, reject) => {
+    const probe = require('node:child_process').spawn('ffprobe', [
+      '-v', 'error', '-show_entries',
+      'stream=codec_type,codec_name', '-of', 'json', filePath
+    ], { stdio: ['ignore', 'pipe', 'pipe'] });
+    let stdout = '';
+    let stderr = '';
+    probe.stdout.setEncoding('utf8');
+    probe.stderr.setEncoding('utf8');
+    probe.stdout.on('data', chunk => { stdout += chunk; });
+    probe.stderr.on('data', chunk => { stderr += chunk; });
+    probe.on('error', reject);
+    probe.on('close', code => {
+      if (code !== 0) return reject(new Error(stderr.trim() || 'ffprobe failed'));
+      try { resolve(JSON.parse(stdout)); }
+      catch (error) { reject(error); }
+    });
+  });
+}
+
+async function handlePlayback(req, res, url) {
+  const relativePath = url.searchParams.get('file');
+  const filePath = safeFilePath(relativePath);
+  if (!filePath) return sendJson(res, 400, { error: 'Invalid file path' });
+
+  let stat;
+  try { stat = fs.statSync(filePath); }
+  catch { return sendJson(res, 404, { error: 'Video not found' }); }
+  if (!stat.isFile() || !VIDEO_TYPES.has(path.extname(filePath).toLowerCase())) {
+    return sendJson(res, 404, { error: 'Video not found' });
+  }
+
+  let info;
+  try {
+    info = await probeVideo(filePath);
+  } catch (error) {
+    console.error('ffprobe error:', error.message);
+    return sendJson(res, 503, {
+      error: 'FFmpeg/ffprobe is not available. Start the app with ./run.sh to install it.',
+      details: error.message
+    });
+  }
+
+  const streams = Array.isArray(info.streams) ? info.streams : [];
+  const video = streams.find(stream => stream.codec_type === 'video');
+  const audio = streams.find(stream => stream.codec_type === 'audio');
+  if (!video) return sendJson(res, 415, { error: 'No video stream found' });
+
+  const ext = path.extname(filePath).toLowerCase();
+  const browserFriendly = ['.mp4', '.m4v', '.mov'].includes(ext) &&
+    video.codec_name === 'h264' &&
+    (!audio || audio.codec_name === 'aac');
+
+  if (browserFriendly) {
+    console.log('Direct playback (H.264/AAC):', relativePath);
+    return handleStream(req, res, url);
+  }
+
+  console.log('Transcoding for browser compatibility:', relativePath,
+    'video=' + video.codec_name, 'audio=' + (audio ? audio.codec_name : 'none'));
+
+  const { spawn } = require('node:child_process');
+  const ffmpeg = spawn('ffmpeg', [
+    '-hide_banner', '-loglevel', 'error', '-i', filePath,
+    '-map', '0:v:0', '-map', '0:a:0?',
+    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23',
+    '-pix_fmt', 'yuv420p',
+    '-c:a', 'aac', '-b:a', '128k',
+    '-movflags', 'frag_keyframe+empty_moov+default_base_moof',
+    '-f', 'mp4', 'pipe:1'
+  ], { stdio: ['ignore', 'pipe', 'pipe'] });
+
+  let ffmpegError = '';
+  ffmpeg.stderr.setEncoding('utf8');
+  ffmpeg.stderr.on('data', chunk => {
+    ffmpegError += chunk;
+    if (ffmpegError.length > 12000) ffmpegError = ffmpegError.slice(-12000);
+  });
+  ffmpeg.on('error', error => {
+    console.error('FFmpeg spawn error:', error.message);
+    if (!res.headersSent) sendJson(res, 503, { error: 'Could not start FFmpeg', details: error.message });
+    else res.destroy(error);
+  });
+  ffmpeg.on('close', code => {
+    if (code !== 0 && code !== null) {
+      console.error('FFmpeg exited with code', code, ffmpegError);
+      if (!res.headersSent) sendJson(res, 500, { error: 'Video conversion failed', details: ffmpegError });
+      else if (!res.destroyed) res.destroy(new Error('FFmpeg conversion failed'));
+    }
+  });
+
+  req.on('close', () => {
+    if (!res.writableEnded && !ffmpeg.killed) ffmpeg.kill('SIGTERM');
+  });
+  res.writeHead(200, {
+    'Content-Type': 'video/mp4',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff'
+  });
+  ffmpeg.stdout.pipe(res);
+}
+
 function handleStream(req, res, url) {
   const relativePath = url.searchParams.get('file');
   const filePath = safeFilePath(relativePath);
@@ -183,6 +287,7 @@ const server = http.createServer((req, res) => {
   }
 
   if (url.pathname === '/stream') return handleStream(req, res, url);
+  if (url.pathname === '/play') return handlePlayback(req, res, url);
 
   if (url.pathname === '/' || url.pathname === '/index.html') {
     const indexPath = path.join(__dirname, 'index.html');
