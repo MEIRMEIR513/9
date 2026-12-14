@@ -1,0 +1,12 @@
+{
+  "name": "cloud-shell-video-viewer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A lightweight browser-based video viewer for files in an Azure Cloud Shell session",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
