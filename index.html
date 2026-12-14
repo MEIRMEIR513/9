@@ -111,6 +111,45 @@
     }
   }
 
+  async function probePlaybackGet(url) {
+    const controller = new AbortController();
+    let timer;
+    try {
+      statusEl.textContent = 'בדיקת GET קצרה דרך Azure...';
+      timer = setTimeout(() => controller.abort(), 12000);
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: { 'Range': 'bytes=0-1', 'Accept': 'video/mp4,video/*;q=0.9,*/*;q=0.1' },
+        cache: 'no-store',
+        signal: controller.signal
+      });
+      const contentType = response.headers.get('content-type') || '(ללא Content-Type)';
+      const reader = response.body && response.body.getReader ? response.body.getReader() : null;
+      let firstChunkBytes = 0;
+      if (reader) {
+        const first = await reader.read();
+        if (first.value) firstChunkBytes = first.value.byteLength;
+        try { reader.cancel(); } catch {}
+      }
+      console.info('Playback GET diagnostic:', {
+        status: response.status,
+        contentType,
+        firstChunkBytes,
+        url
+      });
+      statusEl.textContent = 'בדיקת GET: HTTP ' + response.status +
+        ', ' + contentType + ', התקבלו ' + firstChunkBytes + ' בתים. מפעיל נגן...';
+    } catch (error) {
+      console.error('Playback GET diagnostic failed:', error);
+      statusEl.textContent = 'בדיקת GET נכשלה: ' +
+        (error.name === 'AbortError' ? 'לא התקבלו נתונים תוך 12 שניות' : error.message) +
+        '. מנסה להפעיל בנגן...';
+    } finally {
+      if (timer) clearTimeout(timer);
+      controller.abort();
+    }
+  }
+
   function play(video) {
     activePath = video.path;
     nowPlaying.textContent = video.path;
@@ -128,14 +167,15 @@
     statusEl.textContent = 'בודק שהשרת נגיש...';
     render();
 
-    // Load the media URL directly. A separate fetch(HEAD) can be
-    // intercepted or held by the Azure Port Preview relay and prevent
-    // the browser media element from issuing its actual GET request.
-    player.src = playbackUrl.toString();
-    player.load();
-    emptyEl.hidden = true;
-    statusEl.textContent = 'מבקש את זרם הווידאו מהשרת...';
-    render();
+    // Run a short, real GET (not HEAD) through the same Azure preview URL.
+    // Read only the first response chunk, then cancel to avoid downloading
+    // the whole video. The actual media element is loaded afterwards.
+    probePlaybackGet(playbackUrl.toString()).finally(() => {
+      player.src = playbackUrl.toString();
+      player.load();
+      emptyEl.hidden = true;
+      render();
+    });
   }
 
   player.addEventListener('loadstart', () => { statusEl.textContent = 'מתחיל לטעון את הקובץ...'; });
