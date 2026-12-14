@@ -171,8 +171,20 @@ async function handlePlayback(req, res, url) {
     '-pix_fmt', 'yuv420p',
     '-c:a', 'aac', '-b:a', '128k',
     '-movflags', 'frag_keyframe+empty_moov+default_base_moof',
+    '-flush_packets', '1',
     '-f', 'mp4', 'pipe:1'
   ], { stdio: ['ignore', 'pipe', 'pipe'] });
+
+  console.log('[FFMPEG] started; pid=', ffmpeg.pid, 'file=', relativePath);
+  let ffmpegBytes = 0;
+  let ffmpegFirstChunkLogged = false;
+  ffmpeg.stdout.on('data', chunk => {
+    ffmpegBytes += chunk.length;
+    if (!ffmpegFirstChunkLogged) {
+      ffmpegFirstChunkLogged = true;
+      console.log('[FFMPEG] first output chunk:', chunk.length, 'bytes');
+    }
+  });
 
   let ffmpegError = '';
   ffmpeg.stderr.setEncoding('utf8');
@@ -186,6 +198,8 @@ async function handlePlayback(req, res, url) {
     else res.destroy(error);
   });
   ffmpeg.on('close', code => {
+    console.log('[FFMPEG] closed; code=', code, 'bytes=', ffmpegBytes,
+      'stderr=', ffmpegError.trim() || '(empty)');
     if (code !== 0 && code !== null) {
       console.error('FFmpeg exited with code', code, ffmpegError);
       if (!res.headersSent) sendJson(res, 500, { error: 'Video conversion failed', details: ffmpegError });
@@ -196,7 +210,10 @@ async function handlePlayback(req, res, url) {
   // The request itself may emit "close" as soon as its GET body is complete.
   // Watch the response instead, and stop FFmpeg only if the client disconnects.
   res.on('close', () => {
+    console.log('[PLAY] response closed; writableEnded=', res.writableEnded,
+      'ffmpegBytes=', ffmpegBytes, 'ffmpegExitCode=', ffmpeg.exitCode);
     if (!res.writableEnded && ffmpeg.exitCode === null && !ffmpeg.killed) {
+      console.log('[FFMPEG] stopping because client disconnected');
       ffmpeg.kill('SIGTERM');
     }
   });
