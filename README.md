@@ -2,19 +2,23 @@
 
 שרת קטן לצפייה בדפדפן בקובצי וידאו שנמצאים בתיקייה בתוך סביבת Azure Cloud Shell.
 
-## הפעלה ב-Azure Cloud Shell
-
-נדרש Node.js 18 ומעלה. אין צורך להתקין חבילות npm.
+## הפעלה ב-Azure Cloud Shell — התקנה והרצה בפקודה אחת
 
 ```bash
 git clone https://github.com/MEIRMEIR513/9.git
 cd 9
-mkdir -p "$HOME/Videos"
-# העתק את קובצי הווידאו לתיקייה הזו, או הגדר VIDEO_ROOT לתיקייה שבה הם נמצאים.
-npm start
+bash ./run.sh
 ```
 
-לאחר ההפעלה, פתח את פורט **8080** דרך מנגנון ה-Port preview של Azure Cloud Shell.
+הסקריפט מוריד ומתקין FFmpeg ו-ffprobe לתיקיית המשתמש ללא sudo, ואז מפעיל את שרת הצפייה בפורט **8099**. ב-Azure Cloud Shell פתח Port Preview ובחר 8099.
+
+אם המאגר כבר קיים אצלך:
+
+```bash
+cd 9
+git pull origin main
+bash ./run.sh
+```
 
 ## התקנת FFmpeg ו-ffprobe ללא sudo
 
