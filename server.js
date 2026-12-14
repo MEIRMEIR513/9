@@ -154,6 +154,15 @@ async function handlePlayback(req, res, url) {
   console.log('Transcoding for browser compatibility:', relativePath,
     'video=' + video.codec_name, 'audio=' + (audio ? audio.codec_name : 'none'));
 
+  if (req.method === 'HEAD') {
+    res.writeHead(200, {
+      'Content-Type': 'video/mp4',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff'
+    });
+    return res.end();
+  }
+
   const { spawn } = require('node:child_process');
   const ffmpeg = spawn('ffmpeg', [
     '-hide_banner', '-loglevel', 'error', '-nostdin', '-i', filePath,
