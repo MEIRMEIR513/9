@@ -71,6 +71,12 @@
   let videos = [];
   let activePath = '';
 
+  // Resolve endpoints relative to the app URL so Azure Cloud Shell Port Preview
+  // path prefixes are preserved instead of jumping to the domain root.
+  function appUrl(path) {
+    return new URL(path.replace(/^\\/+/, ''), document.baseURI).toString();
+  }
+
   function formatSize(bytes) {
     if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + ' KB';
     return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
@@ -108,7 +114,7 @@
   function play(video) {
     activePath = video.path;
     nowPlaying.textContent = video.path;
-    player.src = '/stream?file=' + encodeURIComponent(video.path);
+    player.src = appUrl('stream') + '?file=' + encodeURIComponent(video.path);
     player.load();
     emptyEl.hidden = true;
     statusEl.textContent = 'טוען סרטון...';
@@ -124,15 +130,36 @@
   async function loadVideos() {
     statusEl.textContent = 'סורק קבצים...';
     try {
-      const response = await fetch('/api/videos', { cache: 'no-store' });
-      if (!response.ok) throw new Error('HTTP ' + response.status);
-      const data = await response.json();
-      videos = data.videos || [];
+      const apiUrl = appUrl('api/videos');
+      const response = await fetch(apiUrl, {
+        cache: 'no-store',
+        headers: { 'Accept': 'application/json' }
+      });
+      const contentType = response.headers.get('content-type') || '';
+      const body = await response.text();
+      if (!response.ok) {
+        throw new Error('HTTP ' + response.status + ' מכתובת ' + apiUrl);
+      }
+      if (!contentType.toLowerCase().includes('application/json')) {
+        const preview = body.slice(0, 180).replace(/\\s+/g, ' ');
+        throw new Error('השרת החזיר ' + (contentType || 'סוג תוכן לא ידוע') +
+          ' במקום JSON. תחילת התשובה: ' + preview);
+      }
+      let data;
+      try {
+        data = JSON.parse(body);
+      } catch {
+        throw new Error('התקבלה תשובת JSON לא תקינה מהשרת.');
+      }
+      if (!data || !Array.isArray(data.videos)) {
+        throw new Error('מבנה התשובה מהשרת אינו תקין (חסרה רשימת videos).');
+      }
+      videos = data.videos;
       render();
       statusEl.textContent = data.truncated ? 'הוצגו עד 10,000 קבצים' : 'מוכן';
     } catch (error) {
       statusEl.textContent = 'שגיאה בטעינת הרשימה';
-      listEl.textContent = error.message;
+      listEl.textContent = error.message || 'שגיאה לא ידועה';
     }
   }
 
