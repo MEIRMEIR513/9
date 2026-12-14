@@ -128,26 +128,14 @@
     statusEl.textContent = 'בודק שהשרת נגיש...';
     render();
 
-    // Test the exact playback URL before handing it to the media element.
-    fetch(playbackUrl.toString(), { method: 'HEAD', cache: 'no-store' })
-      .then(response => {
-        console.log('Playback HEAD test:', response.status, response.statusText,
-          'content-type:', response.headers.get('content-type'),
-          'url:', response.url);
-        if (!response.ok) {
-          throw new Error('שרת הניגון החזיר HTTP ' + response.status);
-        }
-        statusEl.textContent = 'השרת נגיש — מתחיל לטעון וידאו...';
-        player.src = playbackUrl.toString();
-        player.load();
-      })
-      .catch(error => {
-        console.error('Playback URL test failed:', error);
-        statusEl.textContent = 'בדיקת כתובת הניגון נכשלה: ' + error.message;
-      });
-    // Do not autoplay: wait until the browser has actually received metadata.
-    // This avoids replacing a useful loading state with a misleading "paused".
-
+    // Load the media URL directly. A separate fetch(HEAD) can be
+    // intercepted or held by the Azure Port Preview relay and prevent
+    // the browser media element from issuing its actual GET request.
+    player.src = playbackUrl.toString();
+    player.load();
+    emptyEl.hidden = true;
+    statusEl.textContent = 'מבקש את זרם הווידאו מהשרת...';
+    render();
   }
 
   player.addEventListener('loadstart', () => { statusEl.textContent = 'מתחיל לטעון את הקובץ...'; });
