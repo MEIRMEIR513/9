@@ -272,7 +272,7 @@ const server = http.createServer((req, res) => {
     return sendJson(res, 400, { error: 'Bad request URL' });
   }
 
-  console.log('[HTTP]', req.method, url.pathname, url.searchParams.has('file') ? 'file=' + url.searchParams.get('file') : '');
+  console.log('[HTTP]', req.method, req.url);
 
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.writeHead(405, { Allow: 'GET, HEAD' });
