@@ -122,10 +122,27 @@
     player.play().catch(() => { statusEl.textContent = 'לחץ על Play כדי להתחיל'; });
   }
 
+  player.addEventListener('loadstart', () => { statusEl.textContent = 'מתחיל לטעון את הקובץ...'; });
+  player.addEventListener('loadedmetadata', () => {
+    statusEl.textContent = 'הקובץ נטען — מוכן לניגון';
+  });
   player.addEventListener('playing', () => { statusEl.textContent = 'מנגן'; });
-  player.addEventListener('waiting', () => { statusEl.textContent = 'טוען...'; });
+  player.addEventListener('waiting', () => { statusEl.textContent = 'ממתין לנתוני וידאו...'; });
+  player.addEventListener('stalled', () => {
+    statusEl.textContent = 'הזרמת הנתונים נעצרה — בדוק חיבור או גודל קובץ';
+  });
   player.addEventListener('pause', () => { if (!player.ended) statusEl.textContent = 'מושהה'; });
-  player.addEventListener('error', () => { statusEl.textContent = 'לא ניתן לנגן את הקובץ בדפדפן'; });
+  player.addEventListener('error', () => {
+    const mediaError = player.error;
+    const code = mediaError ? mediaError.code : 0;
+    const reasons = {
+      1: 'טעינת הסרטון בוטלה',
+      2: 'שגיאת רשת בזמן הורדת הסרטון',
+      3: 'הדפדפן לא הצליח לפענח את הווידאו — ייתכן שה-codec אינו נתמך',
+      4: 'פורמט או codec שאינם נתמכים בדפדפן'
+    };
+    statusEl.textContent = reasons[code] || 'שגיאה בטעינת הסרטון (קוד ' + code + ')';
+  });
 
   async function loadVideos() {
     statusEl.textContent = 'סורק קבצים...';
