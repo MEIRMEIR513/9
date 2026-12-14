@@ -117,12 +117,18 @@
     player.src = appUrl('stream') + '?file=' + encodeURIComponent(video.path);
     player.load();
     emptyEl.hidden = true;
-    statusEl.textContent = 'טוען סרטון...';
+    statusEl.textContent = 'מבקש את קובץ הווידאו...';
     render();
-    player.play().catch(() => { statusEl.textContent = 'לחץ על Play כדי להתחיל'; });
+    // Do not autoplay: wait until the browser has actually received metadata.
+    // This avoids replacing a useful loading state with a misleading "paused".
+
   }
 
   player.addEventListener('loadstart', () => { statusEl.textContent = 'מתחיל לטעון את הקובץ...'; });
+  player.addEventListener('progress', () => {
+    if (player.readyState < 1) statusEl.textContent = 'מוריד נתוני וידאו...';
+  });
+  player.addEventListener('canplay', () => { statusEl.textContent = 'מוכן לניגון — לחץ על Play'; });
   player.addEventListener('loadedmetadata', () => {
     statusEl.textContent = 'הקובץ נטען — מוכן לניגון';
   });
@@ -131,10 +137,19 @@
   player.addEventListener('stalled', () => {
     statusEl.textContent = 'הזרמת הנתונים נעצרה — בדוק חיבור או גודל קובץ';
   });
-  player.addEventListener('pause', () => { if (!player.ended) statusEl.textContent = 'מושהה'; });
+  player.addEventListener('pause', () => {
+    if (!player.ended && player.readyState >= 1) statusEl.textContent = 'מושהה';
+  });
   player.addEventListener('error', () => {
     const mediaError = player.error;
     const code = mediaError ? mediaError.code : 0;
+    console.error('Video playback error', {
+      code,
+      message: mediaError && mediaError.message,
+      source: player.currentSrc,
+      networkState: player.networkState,
+      readyState: player.readyState
+    });
     const reasons = {
       1: 'טעינת הסרטון בוטלה',
       2: 'שגיאת רשת בזמן הורדת הסרטון',
