@@ -1,11 +1,11 @@
-תקוע על מתחבר 
+הזרמת הנתונים נעצרה. כתובת נגן: https://ae2prodamcag-2-relay.servicebus.windows.net/cb6984e1-9723-4444-b735-62c20480eef4/proxy/8099/play/MTEud2VibQ
 בטרמינל
 wrytzmh [ ~/9 ]$ bash run.sh
 === Installing FFmpeg (no sudo) ===
 Downloading FFmpeg static build...
   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
                                  Dload  Upload   Total   Spent    Left  Speed
-100 39.9M  100 39.9M    0     0  10.9M      0  0:00:03  0:00:03 --:--:-- 10.9M
+100 39.9M  100 39.9M    0     0  11.2M      0  0:00:03  0:00:03 --:--:-- 11.2M
 FFmpeg installed in /home/wrytzmh/.local/bin
 ffmpeg version 7.0.2-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2024 the FFmpeg developers
 
@@ -15,5 +15,4 @@ Open Azure Cloud Shell Port Preview and select port 8099.
 Video viewer listening on http://0.0.0.0:8099
 Video directory: /home/wrytzmh/Videos
 [HTTP] GET /
-[HTTP] GET /
-[HTTP] GET /
+[HTTP] GET /api/videos
