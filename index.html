@@ -122,11 +122,29 @@
     playbackUrl.pathname = playbackUrl.pathname.replace(/\/$/, '') + '/' + token;
     playbackUrl.search = '';
     console.log('Requesting video playback:', playbackUrl.toString());
-    player.src = playbackUrl.toString();
+    player.removeAttribute('src');
     player.load();
     emptyEl.hidden = true;
-    statusEl.textContent = 'בודק codec ומכין את הסרטון לניגון...';
+    statusEl.textContent = 'בודק שהשרת נגיש...';
     render();
+
+    // Test the exact playback URL before handing it to the media element.
+    fetch(playbackUrl.toString(), { method: 'HEAD', cache: 'no-store' })
+      .then(response => {
+        console.log('Playback HEAD test:', response.status, response.statusText,
+          'content-type:', response.headers.get('content-type'),
+          'url:', response.url);
+        if (!response.ok) {
+          throw new Error('שרת הניגון החזיר HTTP ' + response.status);
+        }
+        statusEl.textContent = 'השרת נגיש — מתחיל לטעון וידאו...';
+        player.src = playbackUrl.toString();
+        player.load();
+      })
+      .catch(error => {
+        console.error('Playback URL test failed:', error);
+        statusEl.textContent = 'בדיקת כתובת הניגון נכשלה: ' + error.message;
+      });
     // Do not autoplay: wait until the browser has actually received metadata.
     // This avoids replacing a useful loading state with a misleading "paused".
 
