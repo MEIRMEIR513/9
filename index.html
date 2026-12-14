@@ -135,7 +135,8 @@
   player.addEventListener('playing', () => { statusEl.textContent = 'מנגן'; });
   player.addEventListener('waiting', () => { statusEl.textContent = 'ממתין לנתוני וידאו...'; });
   player.addEventListener('stalled', () => {
-    statusEl.textContent = 'הזרמת הנתונים נעצרה — בדוק חיבור או גודל קובץ';
+    statusEl.textContent = 'הזרמת הנתונים נעצרה. כתובת נגן: ' + (player.currentSrc || player.src || 'אין כתובת');
+    console.error('Video stalled; playback URL:', player.currentSrc || player.src, 'readyState:', player.readyState, 'networkState:', player.networkState);
   });
   player.addEventListener('pause', () => {
     if (!player.ended && player.readyState >= 1) statusEl.textContent = 'מושהה';
