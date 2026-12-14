@@ -114,7 +114,10 @@
   function play(video) {
     activePath = video.path;
     nowPlaying.textContent = video.path;
-    player.src = appUrl('play') + '?file=' + encodeURIComponent(video.path);
+    const playbackUrl = new URL(appUrl('play'));
+    playbackUrl.searchParams.set('file', video.path);
+    console.log('Requesting video playback:', playbackUrl.toString());
+    player.src = playbackUrl.toString();
     player.load();
     emptyEl.hidden = true;
     statusEl.textContent = 'בודק codec ומכין את הסרטון לניגון...';
