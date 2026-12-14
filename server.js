@@ -136,7 +136,7 @@ async function handlePlayback(req, res, url) {
   if (!video) return sendJson(res, 415, { error: 'No video stream found' });
 
   const ext = path.extname(filePath).toLowerCase();
-  const browserFriendly = ['.mp4', '.m4v', '.mov'].includes(ext) &&
+  const browserFriendly = ['.mp4', '.m4v'].includes(ext) &&
     video.codec_name === 'h264' &&
     (!audio || audio.codec_name === 'aac');
 
@@ -150,7 +150,7 @@ async function handlePlayback(req, res, url) {
 
   const { spawn } = require('node:child_process');
   const ffmpeg = spawn('ffmpeg', [
-    '-hide_banner', '-loglevel', 'error', '-i', filePath,
+    '-hide_banner', '-loglevel', 'error', '-nostdin', '-i', filePath,
     '-map', '0:v:0', '-map', '0:a:0?',
     '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23',
     '-pix_fmt', 'yuv420p',
@@ -178,8 +178,16 @@ async function handlePlayback(req, res, url) {
     }
   });
 
-  req.on('close', () => {
-    if (!res.writableEnded && !ffmpeg.killed) ffmpeg.kill('SIGTERM');
+  // The request itself may emit "close" as soon as its GET body is complete.
+  // Watch the response instead, and stop FFmpeg only if the client disconnects.
+  res.on('close', () => {
+    if (!res.writableEnded && ffmpeg.exitCode === null && !ffmpeg.killed) {
+      ffmpeg.kill('SIGTERM');
+    }
+  });
+  ffmpeg.stdout.on('error', error => {
+    console.error('FFmpeg output stream error:', error.message);
+    if (!res.destroyed) res.destroy(error);
   });
   res.writeHead(200, {
     'Content-Type': 'video/mp4',
