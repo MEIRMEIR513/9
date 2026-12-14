@@ -108,7 +108,13 @@ function probeVideo(filePath) {
 }
 
 async function handlePlayback(req, res, url) {
-  const relativePath = url.searchParams.get('file');
+  let relativePath = url.searchParams.get('file');
+  if (!relativePath && url.pathname.startsWith('/play/')) {
+    const token = url.pathname.slice('/play/'.length).split('/')[0];
+    try { relativePath = Buffer.from(token, 'base64url').toString('utf8'); }
+    catch { relativePath = null; }
+  }
+  console.log('[PLAY] requested file:', relativePath || '(missing)');
   const filePath = safeFilePath(relativePath);
   if (!filePath) return sendJson(res, 400, { error: 'Invalid file path' });
 
@@ -297,7 +303,7 @@ const server = http.createServer((req, res) => {
   }
 
   if (url.pathname === '/stream') return handleStream(req, res, url);
-  if (url.pathname === '/play') return handlePlayback(req, res, url);
+  if (url.pathname === '/play' || url.pathname.startsWith('/play/')) return handlePlayback(req, res, url);
 
   if (url.pathname === '/' || url.pathname === '/index.html') {
     const indexPath = path.join(__dirname, 'index.html');
