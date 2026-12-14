@@ -1,5 +1,8 @@
-הזרמת הנתונים נעצרה — בדוק חיבור או גודל קובץ
-ובטרמינל
-ideo directory: /home/wrytzmh/Videos
+Video viewer listening on http://0.0.0.0:8099
+Video directory: /home/wrytzmh/Videos
 [HTTP] GET / 
-[HTTP] GET /api/videos
+[HTTP] GET /api/videos 
+[HTTP] GET /play 
+[HTTP] GET /play 
+[HTTP] GET /play 
+ובמסךפורמט או codec שאינם נתמכים בדפדפן
