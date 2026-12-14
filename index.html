@@ -114,10 +114,10 @@
   function play(video) {
     activePath = video.path;
     nowPlaying.textContent = video.path;
-    player.src = appUrl('stream') + '?file=' + encodeURIComponent(video.path);
+    player.src = appUrl('play') + '?file=' + encodeURIComponent(video.path);
     player.load();
     emptyEl.hidden = true;
-    statusEl.textContent = 'מבקש את קובץ הווידאו...';
+    statusEl.textContent = 'בודק codec ומכין את הסרטון לניגון...';
     render();
     // Do not autoplay: wait until the browser has actually received metadata.
     // This avoids replacing a useful loading state with a misleading "paused".
