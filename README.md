@@ -16,6 +16,31 @@ npm start
 
 לאחר ההפעלה, פתח את פורט **8080** דרך מנגנון ה-Port preview של Azure Cloud Shell.
 
+## התקנת FFmpeg ו-ffprobe ללא sudo
+
+אפשר להתקין גרסה סטטית מקישור הורדה, לתיקיית המשתמש בלבד. ההתקנה אינה דורשת sudo ואינה משנה חבילות מערכת:
+
+```bash
+bash ./install-ffmpeg.sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+או באמצעות npm:
+
+```bash
+npm run install:ffmpeg
+```
+
+המתקין הנוכחי מיועד ל-Linux x86_64/amd64, ומתקין את `ffmpeg` ואת `ffprobe` ב-`$HOME/.local/bin`. כדי לשמור את PATH גם בפתיחות Cloud Shell הבאות, אפשר להוסיף את שורת ה-export ל-`~/.bashrc`.
+
+בדיקת codec של קובץ:
+
+```bash
+ffprobe -hide_banner -i "$HOME/Videos/שם-הקובץ.webm"
+```
+
+חפש בפלט את השורות `Video:` ו-`Audio:`. אם הפקודה לא נמצאת, ודא שהרצת את שורת ה-export של PATH.
+
 ## בחירת תיקיית הסרטונים
 
 ברירת המחדל היא `$HOME/Videos`. אפשר להצביע על כל תיקייה אחרת שהסשן יכול לקרוא:
