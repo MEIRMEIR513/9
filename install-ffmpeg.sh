@@ -8,7 +8,7 @@ ARCH="$(uname -m)"
 
 case "$ARCH" in
   x86_64|amd64)
-    ARCHIVE_URL="https://www.johnvansickle.com/ffmpeg/old-releases/ffmpeg-7.0.2-amd64-static.tar.xz"
+    ARCHIVE_URL="https://www.johnvansickle.com/ffmpeg/releases/ffmpeg-7.0.2-amd64-static.tar.xz"
     ;;
   *)
     echo "Unsupported architecture: $ARCH"
