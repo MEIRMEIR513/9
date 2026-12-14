@@ -74,7 +74,7 @@
   // Resolve endpoints relative to the app URL so Azure Cloud Shell Port Preview
   // path prefixes are preserved instead of jumping to the domain root.
   function appUrl(path) {
-    return new URL(path.replace(/^\\/+/, ''), document.baseURI).toString();
+    return new URL(path.replace(/^\/+/, ''), document.baseURI).toString();
   }
 
   function formatSize(bytes) {
@@ -141,7 +141,7 @@
         throw new Error('HTTP ' + response.status + ' מכתובת ' + apiUrl);
       }
       if (!contentType.toLowerCase().includes('application/json')) {
-        const preview = body.slice(0, 180).replace(/\\s+/g, ' ');
+        const preview = body.slice(0, 180).replace(/\s+/g, ' ');
         throw new Error('השרת החזיר ' + (contentType || 'סוג תוכן לא ידוע') +
           ' במקום JSON. תחילת התשובה: ' + preview);
       }
