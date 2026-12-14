@@ -1,6 +1,5 @@
-קבצים
-רענון
-חיפוש לפי שם קובץ או תיקייה...
-Unexpected token '<', "<feed xmln"... is not valid JSON
-בחר סרטון מהרשימה
-שגיאה בטעינת הרשימה
+הזרמת הנתונים נעצרה — בדוק חיבור או גודל קובץ
+ובטרמינל
+ideo directory: /home/wrytzmh/Videos
+[HTTP] GET / 
+[HTTP] GET /api/videos
